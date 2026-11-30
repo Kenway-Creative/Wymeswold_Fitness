@@ -27,10 +27,12 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          # Switch to "supabase" and add the two secrets below once the database is ready.
-          VITE_DATA_MODE: ${{ vars.VITE_DATA_MODE || 'demo' }}
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Testing database: the "wymeswold" schema inside the Book1 Supabase project.
+          # The publishable key is designed to be public; row level security protects the data.
+          # When moving to the new project, change these two values and run the migrations there.
+          VITE_DATA_MODE: supabase
+          VITE_SUPABASE_URL: https://mtuqmvuobbqrznoscvuw.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_PxX4nFTZnWjP_HfidSGuOA_tBHb1luF
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

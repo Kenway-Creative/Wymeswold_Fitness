@@ -24,28 +24,33 @@ npm test         # credit rule tests
 npm run build    # production build in dist/
 ```
 
+## Current setup (testing)
+
+The live site uses the **Book1** Supabase project for now. Everything sits in its own `wymeswold` schema, so Book1's tables are never touched, and the sign-up trigger ignores any login that doesn't come from this app. The nightly expiry job (`0004`) is not installed there: the app expires credits when it loads instead.
+
 ## Switching on Supabase
 
 1. Create a project at [supabase.com](https://supabase.com) (the free tier is fine to start).
-2. In the project, open **SQL Editor** and run each file in `supabase/migrations` in order: `0001`, `0002`, `0003`, then `0004`. For `0004`, first enable **pg_cron** under **Database > Extensions**. It expires old credits every night.
-3. Under **Authentication > Sign In / Providers**, keep Email enabled. Decide whether customers must confirm their email. Turning confirmation off makes sign-up one step.
-4. Copy the **Project URL** and **anon public key** from **Project Settings > API** into `.env`:
+2. In the project, open **SQL Editor** and run each file in `supabase/migrations` in order: `0001`, `0002`, `0003`. `0004` is optional: it needs **pg_cron** (Database > Extensions) and adds a nightly expiry tidy-up.
+3. Under **Project Settings > API > Exposed schemas**, add `wymeswold`.
+4. Under **Authentication > Sign In / Providers**, keep Email enabled. Decide whether customers must confirm their email. Turning confirmation off makes sign-up one step.
+5. Copy the **Project URL** and **anon public key** from **Project Settings > API** into `.env`:
    ```
    VITE_DATA_MODE=supabase
    VITE_SUPABASE_URL=https://xxxx.supabase.co
    VITE_SUPABASE_ANON_KEY=eyJ...
    ```
-5. The owner signs up in the app like any customer. Then, in the SQL Editor, make her the admin:
+6. The owner signs up in the app like any customer. Then, in the SQL Editor, make her the admin:
    ```sql
-   update profiles set role = 'admin' where email = 'her@email.com';
+   update wymeswold.profiles set role = 'admin' where email = 'her@email.com';
    ```
-6. Set the bank details and check the packages in the app under **Settings**, then import existing customers under **Settings > Import customers**.
+7. Set the bank details and check the packages in the app under **Settings**, then import existing customers under **Settings > Import customers**.
 
-To move to a different Supabase project later, repeat steps 1 to 5 with the new project. Moving existing data needs a database export and import.
+To move to a different Supabase project later, repeat steps 1 to 6 with the new project. Moving existing data needs a database export and import.
 
 ## Hosting
 
-`npm run build` produces static files in `dist/`, which can be hosted free on Vercel, Netlify or Cloudflare Pages. Set the three `VITE_` variables in the host's environment settings.
+`npm run build` produces static files in `dist/`, which can be hosted free on Vercel, Netlify or Cloudflare Pages. Set the three `VITE_` variables in the host's environment settings. On GitHub Pages they're set in `.github/workflows/deploy.yml`.
 
 ## How it's built
 

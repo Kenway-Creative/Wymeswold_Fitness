@@ -4,13 +4,15 @@ import type { Booking, CreditLot, CreditTxn, Db, Package, Profile, PurchaseReque
 import { DEFAULT_SETTINGS } from '../domain/types';
 import type { Api, Snapshot } from './types';
 
-let client: SupabaseClient | null = null;
-function sb(): SupabaseClient {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let client: SupabaseClient<any, any, any> | null = null;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function sb(): SupabaseClient<any, any, any> {
   if (!client) {
     const url = import.meta.env.VITE_SUPABASE_URL as string;
     const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
     if (!url || !key) throw new Error('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
-    client = createClient(url, key);
+    client = createClient(url, key, { db: { schema: 'wymeswold' } });
   }
   return client;
 }
@@ -83,7 +85,10 @@ export const supabaseApi: Api = {
     const res = await sb().auth.signUp({
       email: a.email.trim(),
       password: a.password,
-      options: { data: { full_name: a.fullName, phone: a.phone } },
+      options: {
+        data: { app: 'wymeswold', full_name: a.fullName, phone: a.phone },
+        emailRedirectTo: window.location.origin + window.location.pathname,
+      },
     });
     check(res);
     if (!res.data.session) throw new Error('Check your email to confirm your account, then log in.');
@@ -94,6 +99,8 @@ export const supabaseApi: Api = {
   },
 
   async load(): Promise<Snapshot> {
+    // Writes expiry records for any credits past their date, so the history explains the balance.
+    await rpc('expire_lots', {});
     const [profiles, sessions, bookings, lots, txns, packages, purchases, settingsRows, counts] = await Promise.all([
       all('profiles'),
       all('sessions', 'starts_at'),
