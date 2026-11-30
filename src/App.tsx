@@ -1,4 +1,7 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
+
+// The hosted preview runs inside a frame that owns the URL hash, so it routes in memory.
+const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : HashRouter;
 import { AppProvider, useApp } from './state';
 import { Layout } from './components/Layout';
 import { Spinner, Toast } from './components/ui';
@@ -67,10 +70,10 @@ function Routed() {
 export default function App() {
   return (
     <AppProvider>
-      <HashRouter>
+      <Router>
         <Toast />
         <Routed />
-      </HashRouter>
+      </Router>
     </AppProvider>
   );
 }
