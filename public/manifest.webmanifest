@@ -1,0 +1,9 @@
+{
+  "name": "Wymeswold Fitness",
+  "short_name": "WF Bootcamp",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#1F4D3A",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
