@@ -367,14 +367,14 @@ export function importCustomers(d: Db, rows: ImportRow[], actorId: string, now: 
   let updated = 0;
   for (const r of rows) {
     const email = normEmail(r.email);
-    let p = email ? db.profiles.find((x) => normEmail(x.email) === email) : undefined;
+    let p: Profile | undefined = email ? db.profiles.find((x) => normEmail(x.email) === email) : undefined;
     if (!p) {
       db = createCustomer(db, { fullName: r.fullName, email, phone: r.phone }, now);
-      p = db.profiles.at(-1)!;
+      p = db.profiles[db.profiles.length - 1];
       created++;
     } else updated++;
     if (r.credits > 0) {
-      db = addCredits(db, { customerIds: [p.id], quantity: r.credits, expiresAt: r.expiresAt, reason: 'import', note: 'Imported opening balance', actorId }, now);
+      db = addCredits(db, { customerIds: [p!.id], quantity: r.credits, expiresAt: r.expiresAt, reason: 'import', note: 'Imported opening balance', actorId }, now);
     }
   }
   return { db, created, updated };

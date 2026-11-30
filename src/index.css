@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 body { -webkit-tap-highlight-color: transparent; }
+
+@layer components {
 .btn { @apply inline-flex items-center justify-center rounded-xl px-4 min-h-[44px] font-semibold transition active:scale-[0.98] disabled:opacity-50; }
 .btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
 .btn-accent { @apply btn bg-accent text-white hover:bg-accent-dark; }
@@ -11,3 +13,4 @@ body { -webkit-tap-highlight-color: transparent; }
 .card { @apply bg-white rounded-2xl shadow-sm border border-slate-100 p-4; }
 .input { @apply w-full rounded-xl border border-slate-300 px-3 min-h-[44px] bg-white focus:outline-none focus:ring-2 focus:ring-brand; }
 .label { @apply block text-sm font-medium text-slate-700 mb-1; }
+}
