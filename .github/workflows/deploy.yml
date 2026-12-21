@@ -14,6 +14,11 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+env:
+  VITE_DATA_MODE: supabase
+  VITE_SUPABASE_URL: https://nwogmzbnemaypueqaymg.supabase.co
+  VITE_SUPABASE_ANON_KEY: sb_publishable_u091AXShXN3YDRohxdqD0g_pYYE55R1
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,16 +28,33 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Verify Bootcamp API before deploy
+        run: |
+          node --input-type=module <<'JS'
+          const url = process.env.VITE_SUPABASE_URL;
+          const headers = { apikey: process.env.VITE_SUPABASE_ANON_KEY, 'Accept-Profile': 'wymeswold' };
+          const response = await fetch(url + '/rest/v1/packages?select=id&limit=1', { headers });
+          if (!response.ok) throw new Error('Bootcamp Data API failed: ' + response.status + ' ' + await response.text());
+          const packages = await response.json();
+          if (!Array.isArray(packages) || packages.length === 0) throw new Error('No seeded packages found');
+          const auth = await fetch(url + '/auth/v1/settings', { headers: { apikey: headers.apikey } });
+          if (!auth.ok) throw new Error('Bootcamp Auth API failed: ' + auth.status);
+          const settings = await auth.json();
+          if (settings.external?.email !== true || settings.mailer_autoconfirm !== false) {
+            throw new Error('Email signup and mandatory email confirmation must be enabled');
+          }
+          const privateRead = await fetch(url + '/rest/v1/profiles?select=id&limit=1', { headers });
+          if (privateRead.ok) {
+            const rows = await privateRead.json();
+            if (!Array.isArray(rows) || rows.length !== 0) throw new Error('Anonymous profile data exposed');
+          } else if (![401,403].includes(privateRead.status)) {
+            throw new Error('Unexpected profiles API status: ' + privateRead.status);
+          }
+          console.log('Bootcamp Data API, email verification settings and anonymous access checks passed');
+          JS
       - run: npm ci
       - run: npm test
       - run: npm run build
-        env:
-          # Testing database: the "wymeswold" schema inside the Book1 Supabase project.
-          # The publishable key is designed to be public; row level security protects the data.
-          # When moving to the new project, change these two values and run the migrations there.
-          VITE_DATA_MODE: supabase
-          VITE_SUPABASE_URL: https://mtuqmvuobbqrznoscvuw.supabase.co
-          VITE_SUPABASE_ANON_KEY: sb_publishable_PxX4nFTZnWjP_HfidSGuOA_tBHb1luF
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
