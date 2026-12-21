@@ -115,6 +115,7 @@ declare
   v_booking uuid;
   v_count int;
 begin
+  p_override := coalesce(p_override, false);
   if not v_admin and (p_customer <> v_actor or p_override) then raise exception 'Not allowed'; end if;
   select * into s from wymeswold.sessions where id = p_session for update;
   if not found then raise exception 'Session not found'; end if;
@@ -159,6 +160,7 @@ declare
   v_lot wymeswold.credit_lots;
   v_target uuid;
 begin
+  p_by_admin := coalesce(p_by_admin, false);
   select * into b from wymeswold.bookings where id = p_booking for update;
   if not found then raise exception 'Booking not found'; end if;
   if p_by_admin and not wymeswold.is_admin() then raise exception 'Only the owner can do that'; end if;
