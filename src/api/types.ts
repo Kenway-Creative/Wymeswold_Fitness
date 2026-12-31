@@ -34,6 +34,10 @@ export interface Api {
   requestPurchase(packageId: string): Promise<void>;
   updateProfile(id: string, patch: Partial<Pick<Profile, 'fullName' | 'email' | 'phone' | 'emergencyContact'>>): Promise<void>;
 
+  // owner-only permissions (not available in demo mode)
+  canManagePermissions?(): Promise<boolean>;
+  setUserRole?(id: string, role: Profile['role'], expectedRole: Profile['role']): Promise<void>;
+
   // admin
   createCustomer(c: { fullName: string; email: string; phone: string }): Promise<void>;
   addCredits(a: { customerIds: string[]; quantity: number; expiresAt: string | null; reason: AddReason; note: string }): Promise<void>;
