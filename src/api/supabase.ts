@@ -144,6 +144,12 @@ export const supabaseApi: Api = {
     await rpc('update_profile', { p_id: id, p_full_name: p.fullName, p_email: p.email, p_phone: p.phone, p_emergency_contact: p.emergencyContact });
   },
 
+  async canManagePermissions() {
+    return (await rpc('can_manage_permissions', {})) === true;
+  },
+  async setUserRole(id, role, expectedRole) {
+    await rpc('set_user_role', { p_profile: id, p_role: role, p_expected_role: expectedRole });
+  },
   async createCustomer(c) {
     await rpc('create_customer', { p_full_name: c.fullName, p_email: c.email, p_phone: c.phone });
   },

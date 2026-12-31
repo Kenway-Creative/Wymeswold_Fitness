@@ -1,7 +1,7 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
-import type { Package } from '../../domain/types';
+import type { Package, Profile } from '../../domain/types';
 import { useApp, useData } from '../../state';
 import { Field, Page, Section } from '../../components/ui';
 import { SignOutButtons } from '../customer/Profile';
@@ -36,6 +36,58 @@ function PackageRow({ p }: { p: Package }) {
   );
 }
 
+
+function Permissions() {
+  const { run } = useApp();
+  const { db, me } = useData();
+  const [allowed, setAllowed] = useState(false);
+  const [search, setSearch] = useState('');
+  const [pending, setPending] = useState(false);
+  const [confirm, setConfirm] = useState<{ id: string; role: Profile['role']; name: string } | null>(null);
+  useEffect(() => {
+    let active = true;
+    setAllowed(false);
+    api.canManagePermissions?.().then((ok) => { if (active) setAllowed(ok); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [me.id, me.role]);
+  if (!allowed) return null;
+  const query = search.trim().toLowerCase();
+  const people = db.profiles.filter(p => p.id !== me.id &&
+    (!query || (p.fullName + ' ' + p.email).toLowerCase().includes(query)))
+    .sort((a, b) => Number(b.role === 'admin') - Number(a.role === 'admin') || a.fullName.localeCompare(b.fullName));
+  const save = async () => {
+    if (!confirm || pending || !api.setUserRole) return;
+    const change = confirm;
+    const next = change.role === 'admin' ? 'customer' : 'admin';
+    setPending(true);
+    try {
+      await run(() => api.setUserRole!(change.id, next, change.role), next === 'admin' ? 'Admin access granted' : 'Admin access removed');
+    } finally { setPending(false); setConfirm(null); }
+  };
+  return (
+    <Section title="Manage permissions">
+      <div className="card space-y-3">
+        <p className="font-semibold">Your account: Owner (protected)</p>
+        <p className="text-sm">Only you can change admin access. Admins can manage all customers, bookings, credits and settings. Removing access keeps the member's account and records.</p>
+        <Field label="Find a member"><input className="input" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Name or email" /></Field>
+        {people.length === 0 && <p className="text-sm">No matching members.</p>}
+        {people.map(p => (
+          <div key={p.id} className="border-t pt-3 space-y-2">
+            <div className="break-words"><p className="font-semibold">{p.fullName}</p><p className="text-sm">{p.email}</p><p className="text-sm">{p.role === 'admin' ? 'Admin' : 'Customer'}{!p.userId && ' · No login yet'}</p></div>
+            {confirm?.id === p.id ? <div className="space-y-2">
+              <p className="text-sm" role="alert">{confirm.role === 'admin' ? 'Remove admin access from' : 'Grant full admin access to'} {confirm.name}?</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-primary" disabled={pending} onClick={save}>{pending ? 'Saving…' : 'Confirm change'}</button>
+                <button type="button" className="btn-secondary" disabled={pending} onClick={() => setConfirm(null)}>Cancel</button>
+              </div>
+            </div> : <button type="button" className="btn-secondary" disabled={!p.userId || pending} onClick={() => setConfirm({ id: p.id, role: p.role, name: p.fullName })}>{p.role === 'admin' ? 'Remove admin access' : 'Make admin'}</button>}
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 export function AdminSettings() {
   const { run } = useApp();
   const { db } = useData();
@@ -49,6 +101,8 @@ export function AdminSettings() {
   return (
     <Page title="Settings">
       <Link to="/admin/import" className="card flex items-center justify-between"><span className="font-semibold">Import customers from a spreadsheet</span><ChevronIcon /></Link>
+
+      <Permissions />
 
       <Section title="Booking rules and bank details">
         <form onSubmit={save} className="card space-y-3">
